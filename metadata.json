@@ -1,0 +1,6 @@
+{
+  "name": "E-Launcher",
+  "description": "Dark OLED car launcher and live media dashboard powered by NotificationListenerService and MediaSessionManager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

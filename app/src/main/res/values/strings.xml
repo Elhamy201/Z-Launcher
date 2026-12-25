@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">E-Launcher</string>
+    <string name="media_nothing_playing">Nothing Playing</string>
+    <string name="media_tap_play_hint">Tap play in Spotify or YouTube Music</string>
+    <string name="media_unknown_title">Unknown Title</string>
+    <string name="media_access_title">Connect Live Media</string>
+    <string name="media_access_desc">Enable Notification Access so E-Launcher can read live track metadata, artwork, and control Spotify, YouTube Music, or any active player.</string>
+    <string name="media_grant_access">Grant Notification Access</string>
+    <string name="media_settings_open_error">Could not open Notification Access settings on this device.</string>
+    <string name="media_app_not_installed">App is not installed on this device.</string>
+    <string name="media_open_app">Open Player</string>
+    <string name="media_previous">Previous Track</string>
+    <string name="media_play_pause">Play or Pause</string>
+    <string name="media_next">Next Track</string>
+    <string name="media_shuffle">Toggle Shuffle</string>
+    <string name="media_album_art">Album Art</string>
+    <string name="cd_diagnostics">Media Service Diagnostics</string>
+    <string name="cd_rebind">Rebind Media Listener</string>
+    <string name="maps_no_route">No Active Navigation</string>
+    <string name="maps_start_hint">Start a route in Google Maps or Waze to mirror turn-by-turn directions here.</string>
+    <string name="maps_open_google">Maps</string>
+    <string name="maps_open_waze">Waze</string>
+    <string name="maps_enable_gps">Enable GPS Speed</string>
+    <string name="youtube_no_video">No Video Playing</string>
+    <string name="youtube_start_hint">Play a video in YouTube to control it and mirror live metadata here.</string>
+    <string name="youtube_open_app">Open YouTube</string>
+    <string name="youtube_rewind_10">Rewind 10 seconds</string>
+    <string name="youtube_forward_10">Forward 10 seconds</string>
+    <string name="music_no_playback">No Music Playing</string>
+</resources>
