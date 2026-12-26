@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
@@ -35,14 +36,8 @@ import com.example.media.GpsTelemetryState
 import com.example.media.MediaSessionSummary
 import com.example.media.MediaUiState
 import com.example.media.NavigationUiState
-import com.example.ui.theme.CardBorder
-import com.example.ui.theme.CardSurface
-import com.example.ui.theme.CardSurfaceElevated
 import com.example.ui.theme.StatusOnline
 import com.example.ui.theme.StatusWarning
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextPrimary
-import com.example.ui.theme.TextSecondary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,18 +47,21 @@ fun DiagnosticsSheet(
     musicState: MediaUiState,
     youtubeState: MediaUiState,
     hasNotificationAccess: Boolean,
+    isDefaultLauncher: Boolean,
     accentColor: Color,
+    onRequestDefaultLauncher: () -> Unit,
     onSelectSession: (MediaSessionSummary) -> Unit,
     onDismiss: () -> Unit,
     onRebind: () -> Unit,
     onOpenAccessSettings: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = CardSurface,
-        contentColor = TextPrimary,
+        containerColor = colors.surface,
+        contentColor = colors.onSurface,
     ) {
         Column(
             modifier = Modifier
@@ -73,26 +71,26 @@ fun DiagnosticsSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Native Feed Diagnostics & Queue",
+                text = "Launcher & Native Diagnostics",
                 style = MaterialTheme.typography.headlineMedium,
-                color = TextPrimary,
-            )
-            Text(
-                text = "Live status of Maps, GPS, Music, and YouTube bindings.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
+                color = colors.onSurface,
             )
 
             Surface(
-                color = CardSurfaceElevated,
+                color = colors.surfaceContainerHigh,
                 shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, CardBorder),
+                border = BorderStroke(1.dp, colors.outline),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
+                    DiagnosticRow(
+                        label = "Default Home Launcher",
+                        value = if (isDefaultLauncher) "ACTIVE" else "NOT SET",
+                        highlight = if (isDefaultLauncher) StatusOnline else accentColor,
+                    )
                     DiagnosticRow(
                         label = "Notification Access",
                         value = if (hasNotificationAccess) "GRANTED" else "REQUIRED",
@@ -114,7 +112,6 @@ fun DiagnosticsSheet(
                     DiagnosticRow(
                         label = "Maps Navigation",
                         value = if (navState.isActive) navState.appLabel.uppercase() else "IDLE",
-                        highlight = if (navState.isActive) StatusOnline else TextMuted,
                     )
                     DiagnosticRow(
                         label = "GPS Telemetry",
@@ -123,44 +120,56 @@ fun DiagnosticsSheet(
                             gpsState.hasPermission -> "WAITING FIX"
                             else -> "NO PERMISSION"
                         },
-                        highlight = if (gpsState.hasFix) StatusOnline else TextSecondary,
                     )
                     DiagnosticRow(
-                        label = "Music Session (30%)",
-                        value = if (musicState.hasActiveSession) {
-                            "${musicState.appLabel} • ${musicState.playbackStateLabel()}"
-                        } else {
-                            "NONE"
-                        },
+                        label = "Music Session",
+                        value = if (musicState.hasActiveSession) "${musicState.appLabel} (${musicState.queueItems.size}q)" else "NONE",
                     )
                     DiagnosticRow(
-                        label = "YouTube Session (70%)",
-                        value = if (youtubeState.hasActiveSession) {
-                            "${youtubeState.appLabel} • ${youtubeState.playbackStateLabel()}"
-                        } else {
-                            "NONE"
-                        },
+                        label = "YouTube Session",
+                        value = if (youtubeState.hasActiveSession) "${youtubeState.appLabel} (${youtubeState.queueItems.size}q)" else "NONE",
                     )
                 }
             }
 
-            // Combined session switcher for active Music & YouTube sources
-            val allSessions = (musicState.availableSessions + youtubeState.availableSessions)
+            if (!isDefaultLauncher) {
+                Button(
+                    onClick = {
+                        onDismiss()
+                        onRequestDefaultLauncher()
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accentColor,
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("diagnostics_set_home_launcher_button"),
+                ) {
+                    Icon(Icons.Rounded.Home, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Set E-Launcher as Default Home App")
+                }
+            }
+
+            val allSessions = musicState.availableSessions + youtubeState.availableSessions
             if (allSessions.isNotEmpty()) {
                 Text(
                     text = "ACTIVE MEDIA SESSIONS (${allSessions.size})",
                     style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary,
+                    color = colors.onSurfaceVariant,
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     allSessions.forEach { session ->
                         Surface(
                             onClick = { onSelectSession(session) },
-                            color = if (session.isSelected) accentColor.copy(alpha = 0.16f) else CardSurfaceElevated,
+                            color = if (session.isSelected) colors.primaryContainer else colors.surfaceContainerHigh,
                             shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(
                                 1.dp,
-                                if (session.isSelected) accentColor.copy(alpha = 0.55f) else CardBorder,
+                                if (session.isSelected) accentColor.copy(alpha = 0.6f) else colors.outline,
                             ),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -175,12 +184,12 @@ fun DiagnosticsSheet(
                                     Text(
                                         text = "${session.appLabel} • ${session.channel.name}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (session.isSelected) accentColor else TextSecondary,
+                                        color = if (session.isSelected) accentColor else colors.onSurfaceVariant,
                                     )
                                     Text(
                                         text = session.title,
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = TextPrimary,
+                                        color = colors.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -188,7 +197,7 @@ fun DiagnosticsSheet(
                                 Text(
                                     text = if (session.isPlaying) "PLAYING" else "PAUSED",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (session.isPlaying) StatusOnline else TextMuted,
+                                    color = if (session.isPlaying) StatusOnline else colors.onSurfaceVariant,
                                 )
                             }
                         }
@@ -196,7 +205,7 @@ fun DiagnosticsSheet(
                 }
             }
 
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(2.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -205,7 +214,7 @@ fun DiagnosticsSheet(
                 OutlinedButton(
                     onClick = onRebind,
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, CardBorder),
+                    border = BorderStroke(1.dp, colors.outline),
                     modifier = Modifier
                         .weight(1f)
                         .height(50.dp)
@@ -214,18 +223,18 @@ fun DiagnosticsSheet(
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = null,
-                        tint = TextPrimary,
+                        tint = colors.onSurface,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Rebind", color = TextPrimary)
+                    Text("Rebind", color = colors.onSurface)
                 }
                 Button(
                     onClick = onOpenAccessSettings,
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = accentColor,
-                        contentColor = TextPrimary,
+                        contentColor = Color.White,
                     ),
                     modifier = Modifier
                         .weight(1f)
@@ -249,7 +258,7 @@ fun DiagnosticsSheet(
 private fun DiagnosticRow(
     label: String,
     value: String,
-    highlight: Color = TextPrimary,
+    highlight: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -259,7 +268,7 @@ private fun DiagnosticRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = value,

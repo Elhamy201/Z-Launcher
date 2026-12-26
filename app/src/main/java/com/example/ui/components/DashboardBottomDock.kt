@@ -37,25 +37,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.CardBorder
-import com.example.ui.theme.CardBorderSubtle
-import com.example.ui.theme.CardSurface
-import com.example.ui.theme.CardSurfaceElevated
-import com.example.ui.theme.OledBlack
-import com.example.ui.theme.TextPrimary
-import com.example.ui.theme.TextSecondary
 
 /**
- * Slim bottom automotive dock bar modeled after the reference E-Launcher screenshot.
- * Provides live clock/date, Day/Night toggle, Home, Apps drawer, Voice assistant trigger,
- * quick Maps/app shortcut slots, Ambient accent switcher, and Settings/Diagnostics.
+ * Slim bottom automotive dock bar adapted dynamically to Day (Light) and Night (OLED Dark) modes.
  */
 @Composable
 fun DashboardBottomDock(
     clockText: String,
     ampmText: String,
     dateText: String,
-    isDimMode: Boolean,
+    isDarkMode: Boolean,
+    isHomeActive: Boolean,
     accentColor: Color,
     isCompactLayout: Boolean,
     onToggleDayNight: () -> Unit,
@@ -68,8 +60,10 @@ fun DashboardBottomDock(
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = MaterialTheme.colorScheme
+
     Surface(
-        color = OledBlack,
+        color = colors.background,
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
@@ -79,19 +73,30 @@ fun DashboardBottomDock(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
+                DockSquareIconButton(
+                    icon = if (isDarkMode) Icons.Rounded.DarkMode else Icons.Rounded.WbSunny,
+                    contentDescription = "Toggle Day or Night theme",
+                    iconTint = if (isDarkMode) accentColor else Color(0xFFD97706),
+                    onClick = onToggleDayNight,
+                    testTag = "dock_day_night_button",
+                )
                 DockPillButton(
                     icon = Icons.Rounded.GridView,
                     label = "Home",
+                    isActive = isHomeActive,
+                    accentColor = accentColor,
                     onClick = onHomeClick,
                     testTag = "dock_home_button",
                 )
                 DockPillButton(
                     icon = Icons.Rounded.Apps,
                     label = "Apps",
+                    isActive = false,
+                    accentColor = accentColor,
                     onClick = onAppsClick,
                     testTag = "dock_apps_button",
                 )
@@ -104,20 +109,20 @@ fun DashboardBottomDock(
                         .testTag("dock_voice_button"),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 18.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Mic,
                             contentDescription = "Voice Assistant",
-                            tint = TextPrimary,
-                            modifier = Modifier.size(20.dp),
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = "Voice",
                             style = MaterialTheme.typography.labelLarge,
-                            color = TextPrimary,
+                            color = Color.White,
                         )
                     }
                 }
@@ -132,11 +137,11 @@ fun DashboardBottomDock(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                // Left: Live Clock & Date + Day/Night toggle
+                // Left: Live Clock & Date + Day/Night Light/Dark Toggle
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -147,14 +152,14 @@ fun DashboardBottomDock(
                                 text = clockText,
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary,
+                                color = colors.onBackground,
                             )
                             if (ampmText.isNotBlank()) {
                                 Spacer(Modifier.width(3.dp))
                                 Text(
                                     text = ampmText,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = TextSecondary,
+                                    color = colors.onSurfaceVariant,
                                     modifier = Modifier.padding(bottom = 2.dp),
                                 )
                             }
@@ -162,15 +167,15 @@ fun DashboardBottomDock(
                         Text(
                             text = dateText,
                             style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary,
+                            color = colors.onSurfaceVariant,
                         )
                     }
 
                     Surface(
                         onClick = onToggleDayNight,
-                        color = CardSurface,
+                        color = colors.surface,
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, CardBorder),
+                        border = BorderStroke(1.dp, colors.outline),
                         modifier = Modifier
                             .height(48.dp)
                             .testTag("dock_day_night_button"),
@@ -181,21 +186,21 @@ fun DashboardBottomDock(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Icon(
-                                imageVector = if (isDimMode) Icons.Rounded.DarkMode else Icons.Rounded.WbSunny,
-                                contentDescription = "Toggle Day or Night dimming",
-                                tint = if (isDimMode) accentColor else Color(0xFFFFC83D),
+                                imageVector = if (isDarkMode) Icons.Rounded.DarkMode else Icons.Rounded.WbSunny,
+                                contentDescription = "Toggle Day or Night light/dark mode",
+                                tint = if (isDarkMode) accentColor else Color(0xFFD97706),
                                 modifier = Modifier.size(18.dp),
                             )
                             Text(
-                                text = if (isDimMode) "Night" else "Day",
+                                text = if (isDarkMode) "Night" else "Day",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = TextPrimary,
+                                color = colors.onSurface,
                             )
                         }
                     }
                 }
 
-                // Center: Home | Apps | Voice | Divider | Maps Shortcut + Slots
+                // Center: Home | Apps | Voice | Divider | Maps Pin + Quick Slots
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -203,12 +208,16 @@ fun DashboardBottomDock(
                     DockPillButton(
                         icon = Icons.Rounded.GridView,
                         label = "Home",
+                        isActive = isHomeActive,
+                        accentColor = accentColor,
                         onClick = onHomeClick,
                         testTag = "dock_home_button",
                     )
                     DockPillButton(
                         icon = Icons.Rounded.Apps,
                         label = "Apps",
+                        isActive = false,
+                        accentColor = accentColor,
                         onClick = onAppsClick,
                         testTag = "dock_apps_button",
                     )
@@ -228,13 +237,13 @@ fun DashboardBottomDock(
                             Icon(
                                 imageVector = Icons.Rounded.Mic,
                                 contentDescription = "Voice Assistant",
-                                tint = TextPrimary,
+                                tint = Color.White,
                                 modifier = Modifier.size(20.dp),
                             )
                             Text(
                                 text = "Voice",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = TextPrimary,
+                                color = Color.White,
                             )
                         }
                     }
@@ -243,10 +252,9 @@ fun DashboardBottomDock(
                         modifier = Modifier
                             .width(1.dp)
                             .height(26.dp)
-                            .background(CardBorderSubtle),
+                            .background(colors.outlineVariant),
                     )
 
-                    // Blue Maps pin shortcut matching reference image
                     Surface(
                         onClick = onMapsShortcutClick,
                         color = Color(0xFF14A8F0),
@@ -258,18 +266,17 @@ fun DashboardBottomDock(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.LocationOn,
-                                contentDescription = "Launch Maps",
-                                tint = TextPrimary,
+                                contentDescription = "Launch Google Maps",
+                                tint = Color.White,
                                 modifier = Modifier.size(22.dp),
                             )
                         }
                     }
 
-                    // Compact quick-add slots opening app drawer
                     repeat(2) { idx ->
                         DockSquareIconButton(
                             icon = Icons.Rounded.Add,
-                            contentDescription = "Open quick launch apps",
+                            contentDescription = "Open all apps",
                             onClick = onQuickAddClick,
                             testTag = "dock_quick_slot_$idx",
                         )
@@ -283,9 +290,9 @@ fun DashboardBottomDock(
                 ) {
                     Surface(
                         onClick = onAmbientClick,
-                        color = CardSurface,
+                        color = colors.surface,
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, CardBorder),
+                        border = BorderStroke(1.dp, colors.outline),
                         modifier = Modifier
                             .height(48.dp)
                             .testTag("dock_ambient_button"),
@@ -304,13 +311,13 @@ fun DashboardBottomDock(
                             Text(
                                 text = "Ambient",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = TextPrimary,
+                                color = colors.onSurface,
                             )
                         }
                     }
                     DockSquareIconButton(
                         icon = Icons.Rounded.Settings,
-                        contentDescription = "Open diagnostics and settings",
+                        contentDescription = "Open diagnostics and launcher settings",
                         onClick = onSettingsClick,
                         testTag = "dock_settings_button",
                     )
@@ -324,14 +331,20 @@ fun DashboardBottomDock(
 private fun DockPillButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
+    isActive: Boolean,
+    accentColor: Color,
     onClick: () -> Unit,
     testTag: String,
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        color = CardSurface,
+        color = if (isActive) accentColor.copy(alpha = 0.14f) else colors.surface,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, CardBorder),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isActive) accentColor.copy(alpha = 0.65f) else colors.outline,
+        ),
         modifier = Modifier
             .height(48.dp)
             .testTag(testTag),
@@ -344,13 +357,13 @@ private fun DockPillButton(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = TextPrimary,
+                tint = if (isActive) accentColor else colors.onSurface,
                 modifier = Modifier.size(18.dp),
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = TextPrimary,
+                color = if (isActive) accentColor else colors.onSurface,
             )
         }
     }
@@ -362,12 +375,14 @@ private fun DockSquareIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     testTag: String,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        color = CardSurfaceElevated,
+        color = colors.surfaceContainerHigh,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, CardBorder),
+        border = BorderStroke(1.dp, colors.outline),
         modifier = Modifier
             .size(48.dp)
             .testTag(testTag),
@@ -376,7 +391,7 @@ private fun DockSquareIconButton(
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = TextSecondary,
+                tint = iconTint,
                 modifier = Modifier.size(20.dp),
             )
         }

@@ -40,6 +40,8 @@ data class MediaUiState(
     val isServiceConnected: Boolean = false,
     val activeSessionToken: MediaSession.Token? = null,
     val availableSessions: List<MediaSessionSummary> = emptyList(),
+    val queueItems: List<MediaQueueItemState> = emptyList(),
+    val queueTitle: String = "",
     val lastError: String? = null,
 ) {
     val hasDuration: Boolean
@@ -77,6 +79,17 @@ data class MediaSessionSummary(
     val isPlaying: Boolean,
     val isSelected: Boolean,
     val channel: MediaChannel,
+)
+
+/**
+ * Selectable item parsed directly from a MediaController's live queue metadata.
+ */
+data class MediaQueueItemState(
+    val queueId: Long,
+    val title: String,
+    val subtitle: String,
+    val icon: Bitmap? = null,
+    val isActive: Boolean = false,
 )
 
 /**

@@ -45,6 +45,8 @@ class MediaListenerService : NotificationListenerService() {
     private val musicCallback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) = publishMusicState()
         override fun onPlaybackStateChanged(state: PlaybackState?) = publishMusicState()
+        override fun onQueueChanged(queue: MutableList<MediaSession.QueueItem>?) = publishMusicState()
+        override fun onQueueTitleChanged(title: CharSequence?) = publishMusicState()
         override fun onExtrasChanged(extras: Bundle?) = publishMusicState()
         override fun onSessionDestroyed() {
             pinnedMusicToken = null
@@ -56,6 +58,8 @@ class MediaListenerService : NotificationListenerService() {
     private val youtubeCallback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) = publishYouTubeState()
         override fun onPlaybackStateChanged(state: PlaybackState?) = publishYouTubeState()
+        override fun onQueueChanged(queue: MutableList<MediaSession.QueueItem>?) = publishYouTubeState()
+        override fun onQueueTitleChanged(title: CharSequence?) = publishYouTubeState()
         override fun onExtrasChanged(extras: Bundle?) = publishYouTubeState()
         override fun onSessionDestroyed() {
             pinnedYouTubeToken = null
@@ -535,6 +539,27 @@ class MediaListenerService : NotificationListenerService() {
                 text.contains("disable") || text.contains("turn_off")
         } ?: false
 
+        val activeQueueItemId = playback?.activeQueueItemId ?: MediaSession.QueueItem.UNKNOWN_ID.toLong()
+        val parsedQueue = runCatching {
+            controller.queue.orEmpty().take(30).mapNotNull { item ->
+                val desc = item.description
+                val itemTitle = desc.title?.toString()?.trim().orEmpty()
+                if (itemTitle.isBlank()) return@mapNotNull null
+                val itemSub = listOfNotNull(
+                    desc.subtitle?.toString()?.trim()?.takeIf { it.isNotBlank() },
+                    desc.description?.toString()?.trim()?.takeIf { it.isNotBlank() },
+                ).joinToString(" • ")
+                MediaQueueItemState(
+                    queueId = item.queueId,
+                    title = itemTitle,
+                    subtitle = itemSub,
+                    icon = desc.iconBitmap,
+                    isActive = item.queueId == activeQueueItemId,
+                )
+            }
+        }.getOrDefault(emptyList())
+        val queueTitle = runCatching { controller.queueTitle?.toString().orEmpty() }.getOrDefault("")
+
         return MediaUiState(
             title = title,
             artist = artist,
@@ -559,6 +584,8 @@ class MediaListenerService : NotificationListenerService() {
             isServiceConnected = isConnected,
             activeSessionToken = controller.sessionToken,
             availableSessions = channelSummaries,
+            queueItems = parsedQueue,
+            queueTitle = queueTitle,
             lastError = null,
         )
     }
@@ -738,6 +765,17 @@ object MediaControlBridge {
             }
         } else {
             TransportResult.Unavailable("This player does not expose shuffle over MediaSession.")
+        }
+    }
+
+    fun skipToQueueItem(queueId: Long, channel: MediaChannel = MediaChannel.MUSIC): TransportResult {
+        val controller = activeController(channel)
+            ?: return TransportResult.Unavailable("No active ${channel.name.lowercase()} session.")
+        return try {
+            controller.transportControls.skipToQueueItem(queueId)
+            TransportResult.Dispatched
+        } catch (_: Throwable) {
+            TransportResult.Unavailable("Queue item selection is not supported by this player.")
         }
     }
 

@@ -75,18 +75,11 @@ import com.example.media.MediaChannel
 import com.example.media.MediaControlBridge
 import com.example.media.MediaUiState
 import com.example.media.TransportResult
-import com.example.ui.theme.CardBorder
-import com.example.ui.theme.CardBorderSubtle
-import com.example.ui.theme.CardSurface
-import com.example.ui.theme.CardSurfaceElevated
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextPrimary
-import com.example.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 
 /**
  * Right upper 30% compact native Music Player card (Spotify, YT Music, Apple Music, Podcasts).
- * Strictly reads live Android MediaSession metadata and sends native transport controls.
+ * Fully theme-aware for both OLED Night Mode and Light Day Mode.
  */
 @Composable
 fun MusicPlayerCard(
@@ -100,6 +93,7 @@ fun MusicPlayerCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
 
     var displayPositionMs by remember(state.positionMs, state.lastPositionUpdateTimeMs, state.isPlaying) {
         mutableLongStateOf(state.positionMs.coerceIn(0L, state.durationMs.coerceAtLeast(0L)))
@@ -138,15 +132,16 @@ fun MusicPlayerCard(
         null
     }
 
+    val surfaceColor = colors.surface
     Surface(
         modifier = modifier
             .testTag("music_player_card")
             .clip(RoundedCornerShape(24.dp))
             .drawBehind {
-                drawRect(color = CardSurface)
+                drawRect(color = surfaceColor)
                 drawRect(
                     brush = Brush.radialGradient(
-                        colors = listOf(accentColor.copy(alpha = if (state.isPlaying) 0.20f else 0.10f), Color.Transparent),
+                        colors = listOf(accentColor.copy(alpha = if (state.isPlaying) 0.18f else 0.08f), Color.Transparent),
                         center = Offset(size.width * 0.15f, size.height * 0.25f),
                         radius = size.maxDimension * 0.68f,
                     ),
@@ -168,12 +163,12 @@ fun MusicPlayerCard(
                     Text(
                         text = "Music Player",
                         style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
+                        color = colors.onSurface,
                     )
                     Text(
                         text = "Grant access for Spotify & YT Music",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary,
+                        color = colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -184,7 +179,7 @@ fun MusicPlayerCard(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = accentColor,
-                        contentColor = TextPrimary,
+                        contentColor = Color.White,
                     ),
                     modifier = Modifier
                         .height(48.dp)
@@ -210,8 +205,8 @@ fun MusicPlayerCard(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(CardSurfaceElevated)
-                            .border(1.dp, CardBorder, RoundedCornerShape(12.dp)),
+                            .background(colors.surfaceContainerHigh)
+                            .border(1.dp, colors.outline, RoundedCornerShape(12.dp)),
                     ) {
                         val art = state.albumArt
                         if (art != null) {
@@ -245,7 +240,7 @@ fun MusicPlayerCard(
                                     stringResource(R.string.music_no_playback)
                                 },
                                 style = MaterialTheme.typography.titleMedium,
-                                color = TextPrimary,
+                                color = colors.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Clip,
                                 modifier = Modifier
@@ -264,22 +259,20 @@ fun MusicPlayerCard(
                                 else -> stringResource(R.string.media_tap_play_hint)
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary,
+                            color = colors.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("music_track_subtitle"),
                         )
                     }
 
-                    // Queue / Sessions button
                     CompactSquareIconButton(
                         icon = Icons.AutoMirrored.Rounded.QueueMusic,
-                        contentDescription = "Active music sessions",
+                        contentDescription = "Music queue and sessions",
                         onClick = onOpenQueueSheet,
                         testTag = "music_queue_button",
                     )
 
-                    // Expand / Open active music app
                     CompactSquareIconButton(
                         icon = Icons.Rounded.OpenInFull,
                         contentDescription = stringResource(R.string.media_open_app),
@@ -295,7 +288,7 @@ fun MusicPlayerCard(
                     )
                 }
 
-                // Row 2: Compact Seek Slider + Timestamps
+                // Row 2: Seek Slider + Timestamps
                 val progress = when {
                     isUserSeeking -> seekFraction
                     state.durationMs > 0L -> (displayPositionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
@@ -315,7 +308,7 @@ fun MusicPlayerCard(
                     Text(
                         text = formatMediaTime(currentMs),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (state.hasActiveSession) TextSecondary else TextMuted,
+                        color = if (state.hasActiveSession) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = 0.6f),
                     )
                     Slider(
                         value = progress,
@@ -334,10 +327,10 @@ fun MusicPlayerCard(
                         colors = SliderDefaults.colors(
                             thumbColor = accentColor,
                             activeTrackColor = accentColor,
-                            inactiveTrackColor = CardBorder,
-                            disabledThumbColor = TextMuted.copy(alpha = 0.4f),
-                            disabledActiveTrackColor = TextMuted.copy(alpha = 0.4f),
-                            disabledInactiveTrackColor = CardBorderSubtle,
+                            inactiveTrackColor = colors.outline,
+                            disabledThumbColor = colors.onSurfaceVariant.copy(alpha = 0.35f),
+                            disabledActiveTrackColor = colors.onSurfaceVariant.copy(alpha = 0.35f),
+                            disabledInactiveTrackColor = colors.outlineVariant,
                         ),
                         modifier = Modifier
                             .weight(1f)
@@ -347,11 +340,11 @@ fun MusicPlayerCard(
                     Text(
                         text = if (state.durationMs > 0L) formatMediaTime(state.durationMs) else "--:--",
                         style = MaterialTheme.typography.labelSmall,
-                        color = TextMuted,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.7f),
                     )
                 }
 
-                // Row 3: Shuffle | Prev / Play-Pause / Next | Volume panel
+                // Row 3: Shuffle | Prev / Play-Pause / Next | Volume
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -360,7 +353,7 @@ fun MusicPlayerCard(
                     CompactSquareIconButton(
                         icon = Icons.Rounded.Shuffle,
                         contentDescription = stringResource(R.string.media_shuffle),
-                        iconTint = if (state.isShuffleEnabled) accentColor else TextSecondary,
+                        iconTint = if (state.isShuffleEnabled) accentColor else colors.onSurfaceVariant,
                         enabled = state.hasActiveSession,
                         onClick = {
                             val res = MediaControlBridge.toggleShuffle(
@@ -406,7 +399,7 @@ fun MusicPlayerCard(
                                 Icon(
                                     imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                     contentDescription = stringResource(R.string.media_play_pause),
-                                    tint = TextPrimary,
+                                    tint = Color.White,
                                     modifier = Modifier.size(28.dp),
                                 )
                             }
@@ -449,15 +442,16 @@ private fun CompactSquareIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     testTag: String,
-    iconTint: Color = TextPrimary,
+    iconTint: Color = MaterialTheme.colorScheme.onSurface,
     enabled: Boolean = true,
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         enabled = enabled,
-        color = CardSurfaceElevated,
+        color = colors.surfaceContainerHigh,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, CardBorderSubtle),
+        border = BorderStroke(1.dp, colors.outlineVariant),
         modifier = Modifier
             .minimumInteractiveComponentSize()
             .size(44.dp)
@@ -467,7 +461,7 @@ private fun CompactSquareIconButton(
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = if (enabled) iconTint else TextMuted.copy(alpha = 0.45f),
+                tint = if (enabled) iconTint else colors.onSurfaceVariant.copy(alpha = 0.4f),
                 modifier = Modifier.size(20.dp),
             )
         }
